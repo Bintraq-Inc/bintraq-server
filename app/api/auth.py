@@ -9,6 +9,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 
+from .permissions import can_mark_messages_read
 from .schema import CsrfTokenResponseSerializer, LoginResponseSerializer, MeResponseSerializer
 from .serializers import PublicUserSerializer
 
@@ -68,6 +69,8 @@ class MeView(APIView):
             permissions.append('records.delete')
         if user.is_staff:
             permissions.append('monitoring.view')
+        if can_mark_messages_read(user):
+            permissions.append('messages.mark_read')
         return Response({
             'username': user.username,
             'display_name': user.get_full_name() or user.username,

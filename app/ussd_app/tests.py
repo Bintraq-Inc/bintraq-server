@@ -1,9 +1,10 @@
 import json
 import tempfile
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, Permission, User
 from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -111,3 +112,59 @@ class MessageSignalTests(TestCase):
                 model.objects.all().delete()
             call_command('loaddata', fixture, verbosity=0)
         self.assertEqual(Message.objects.count(), before)
+
+
+class PortalMessageContractTests(TestCase):
+    def test_me_permission_matches_mark_read_access(self):
+        call_command('setup_api_roles', stdout=StringIO())
+        message = Message.objects.create(message_type='WastePickup', related_id=1, content='Test')
+        cases = {'read_only': False, 'cashiers': False, 'operators': True, 'administrators': True,
+                 'direct permission': True, 'superuser': True}
+        for role, allowed in cases.items():
+            with self.subTest(role=role):
+                user = User.objects.create_user(role, is_staff=True, is_superuser=role == 'superuser')
+                if role == 'direct permission':
+                    user.user_permissions.add(Permission.objects.get(codename='change_message'))
+                elif role != 'superuser':
+                    user.groups.add(Group.objects.get(name=role))
+                client = APIClient()
+                client.force_authenticate(user)
+                permissions = client.get('/api/v1/auth/me/').data['permissions']
+                self.assertEqual('messages.mark_read' in permissions, allowed)
+                response = client.post(f'/api/v1/messages/{message.pk}/mark-read/')
+                self.assertEqual(response.status_code, 200 if allowed else 403)
+                if role == 'cashiers':
+                    self.assertIn('records.edit', permissions)
+
+    def test_dustbin_application_filter_accepts_response_value(self):
+        Message.objects.create(message_type='DustbinApplication', related_id=1, content='Test')
+        client = APIClient()
+        client.force_authenticate(User.objects.create_user('reader', is_staff=True))
+        for value in ('dustbinapplication', 'DustbinApplication'):
+            response = client.get('/api/v1/messages/', {'message_type': value})
+            self.assertEqual([row['message_type'] for row in response.data['results']], ['dustbinapplication'])
+
+    def test_csrf_token_from_response_body_works_and_rotates_on_login(self):
+        User.objects.create_user('operator', password='test-password', is_superuser=True, is_staff=True)
+        message = Message.objects.create(message_type='WastePickup', related_id=1, content='Test')
+        client = APIClient(enforce_csrf_checks=True)
+
+        def token():
+            return client.get('/api/v1/auth/csrf/').data['csrfToken']
+
+        before = token()
+        self.assertFalse(client.cookies['csrftoken']['httponly'])
+        login = client.post('/api/v1/auth/login/', {'username': 'operator', 'password': 'test-password'},
+                            format='json', HTTP_X_CSRFTOKEN=before)
+        self.assertEqual(login.status_code, 200)
+        url = f'/api/v1/messages/{message.pk}/mark-read/'
+        self.assertEqual(client.post(url, HTTP_X_CSRFTOKEN=before).status_code, 403)
+        self.assertEqual(client.post(url, HTTP_X_CSRFTOKEN=token()).status_code, 200)
+
+    def test_phone_filter_matches_text_as_stored(self):
+        make_pickup()
+        client = APIClient()
+        client.force_authenticate(User.objects.create_user('reader', is_staff=True))
+        for phone, count in ((PHONE, 1), ('912345', 1), ('+211 912 345 678', 0)):
+            self.assertEqual(client.get('/api/v1/messages/', {'phone': phone}).data['count'], count)
+        self.assertEqual(client.get(f'/api/v1/messages/?phone={PHONE}').data['count'], 0)

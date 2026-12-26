@@ -56,7 +56,7 @@ Terminate TLS at a reverse proxy, and make the app reachable only through it.
 
 - Portal and API on the same site (`portal.example.com` and `api.example.com`): use `Lax`.
 - Portal and API on unrelated domains: use `None`, which requires secure cookies. Some browsers block third-party cookies anyway, so sharing one domain is more reliable.
-- The portal gets its token from `/api/v1/auth/csrf/` and sends it as `X-CSRFToken` with every write.
+- The portal gets its token from the JSON body of `/api/v1/auth/csrf/`, not the cookie, fetches it again after login, and sends it as `X-CSRFToken` with every write.
 - Credentials are allowed for every listed CORS origin. List only origins you control, and never `localhost` in production.
 - CORS limits what browsers can read. It does not replace authentication.
 

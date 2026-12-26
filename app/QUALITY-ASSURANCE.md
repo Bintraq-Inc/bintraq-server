@@ -6,7 +6,7 @@ What to check before a Bintraq release. Deployment steps are in [INFRASTRUCTURE.
 
 Checked on 2026-12-27:
 
-- All 25 tests pass, on SQLite only, with the versions pinned in `requirements.txt`.
+- All 29 tests pass, on SQLite only, with the versions pinned in `requirements.txt`.
 - There are no missing migrations.
 - The suite has not been run on PostgreSQL.
 - No CI configuration exists in this project, so every check below is manual.

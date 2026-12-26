@@ -1,6 +1,14 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 
+def can_mark_messages_read(user):
+    """Mirror StaffRolePermission for the message mark-read action, for /auth/me/."""
+    return user.is_active and user.is_staff and (
+        user.groups.filter(name__in=('operators', 'administrators')).exists()
+        or user.has_perm('ussd_app.change_message')
+    )
+
+
 class StaffRolePermission(BasePermission):
     """Authenticated staff can read; writes require operator/admin role or Django perms."""
     message = 'Your account does not have permission to perform this action.'
