@@ -13,7 +13,7 @@ class MeResponseSerializer(serializers.Serializer):
     username = serializers.CharField()
     display_name = serializers.CharField()
     role = serializers.ChoiceField(choices=('admin', 'cashier', 'operator', 'viewer'))
-    permissions = serializers.ListField(child=serializers.ChoiceField(choices=('records.edit', 'records.delete', 'monitoring.view')))
+    permissions = serializers.ListField(child=serializers.ChoiceField(choices=('records.edit', 'records.delete', 'monitoring.view', 'messages.mark_read')))
 
 
 class AnalyticsOverviewResponseSerializer(serializers.Serializer):

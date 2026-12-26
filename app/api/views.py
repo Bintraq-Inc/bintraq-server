@@ -241,7 +241,8 @@ class MessageViewSet(AuditedModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        type_map = {'scheduled': 'WastePickup', 'missed': 'MissedPickup', 'subscription': 'Subscription'}
+        type_map = {'scheduled': 'WastePickup', 'missed': 'MissedPickup', 'subscription': 'Subscription',
+                    'dustbinapplication': 'DustbinApplication'}
         message_type = self.request.query_params.get('message_type')
         if message_type:
             queryset = queryset.filter(message_type=type_map.get(message_type.lower(), message_type))

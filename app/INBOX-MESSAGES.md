@@ -34,8 +34,10 @@ Base path: `/api/v1`. Authentication uses a staff session cookie, so requests mu
 | `GET /messages/{id}/` | One message |
 | `POST /messages/{id}/mark-read/` | Mark as read; no body needed; returns the updated message |
 
-- `mark-read` needs the `X-CSRFToken` header, using the token from `GET /auth/csrf/`.
+- `mark-read` needs the `X-CSRFToken` header. Use the `csrfToken` value from the JSON body of `GET /auth/csrf/`, and fetch it again after login, because login replaces the token.
+- Do not read the token from the `csrftoken` cookie. It is not HttpOnly, but it belongs to the API's host, so a portal on another hostname cannot read it. It appears to work locally only because both run on `localhost`.
 - All staff can read messages. Marking as read requires a superuser, the `operators` or `administrators` group, or permission to change messages. Other staff, including standard `cashiers` and `read_only` users, get 403.
+- To decide whether to show the control, check for `messages.mark_read` in `permissions` from `GET /auth/me/`. Do not use `records.edit`: cashiers have it but cannot mark messages as read.
 - Creating, editing and deleting messages return 405. There is no "mark as unread" or "mark all as read" endpoint.
 
 ### List response
@@ -87,16 +89,13 @@ The related record may have been deleted, so a 404 is possible.
 | Parameter | Notes |
 | --- | --- |
 | `page`, `page_size` | Default 25 per page, maximum 100 |
-| `message_type` | `scheduled`, `missed` or `subscription` |
+| `message_type` | `scheduled`, `missed`, `subscription` or `dustbinapplication` |
 | `is_read` | `true` or `false` |
-| `phone` | Partial match; never returns dustbin application messages. Encode `+` as `%2B` |
+| `phone` | Partial match against the number exactly as stored; spaces are not removed. Never returns dustbin application messages. Encode `+` as `%2B`; an unencoded `+` becomes a space and matches nothing |
 | `start_date`, `end_date` | `YYYY-MM-DD`; also accepted as `date_from`, `date_to` |
 | `ordering` | `created_at` or `is_read`; prefix with `-` to reverse |
 
-Two backend quirks:
-
-- To filter dustbin applications, send `message_type=DustbinApplication` with that exact capitalisation. The lowercase value found in responses returns no results.
-- The `q` text search has no effect on this endpoint.
+The `q` text search has no effect on this endpoint.
 
 ## Message text
 
@@ -170,7 +169,8 @@ Old "Updated ... to active" messages are unreliable, because they said "active" 
 - [ ] `dustbinapplication` and unknown message types are handled without errors.
 - [ ] Filters send the documented values, and nothing depends on `q`.
 - [ ] Pagination is followed; the list is not assumed to be complete.
-- [ ] Mark as read uses `POST /messages/{id}/mark-read/` with credentials and the CSRF token.
+- [ ] Mark as read uses `POST /messages/{id}/mark-read/` with credentials and the CSRF token from the response body, refreshed after login.
+- [ ] The mark-as-read control is shown only when `/auth/me/` returns `messages.mark_read`.
 - [ ] A 403 from mark as read is handled, and any optimistic update is undone.
 - [ ] There are no controls for unsupported actions: create, edit, delete or mark as unread.
 - [ ] A deleted related record does not break the page.
