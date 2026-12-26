@@ -1,0 +1,25 @@
+# Virtual environments (the project code is in app/; app/api/ is source code)
+/api/
+/app/serial/serial/
+.venv/
+venv/
+
+# Secrets and local data
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.dump
+bintraq-data.json
+
+# Generated files
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+/app/media/
+/app/staticfiles/
+
+# Editor settings
+.vscode/

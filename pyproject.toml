@@ -1,0 +1,39 @@
+# Linter/formatter configs (Ruff, Black, Pytest)
+# Run these from this folder. The Django project is in app/; api/ is a virtual environment.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [
+    "api",                 # virtual environment
+    "app/serial",          # contains another virtual environment
+    "**/migrations",
+]
+
+[tool.ruff.lint]
+# E4/E7/E9: import, statement and syntax errors. F: unused or undefined names.
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/*/admin.py" = ["F403", "F405"]
+
+[tool.black]
+line-length = 120
+target-version = ["py311"]
+skip-string-normalization = true
+# Anchored to this folder so that app/api is still formatted.
+extend-exclude = '''
+(
+    ^/api/
+  | ^/app/serial/
+  | /migrations/
+)
+'''
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "app.settings"
+pythonpath = ["app"]
+testpaths = ["app"]
+python_files = ["tests.py", "test_*.py"]
+norecursedirs = ["serial", "migrations", "media", "staticfiles"]
+addopts = "-ra"
