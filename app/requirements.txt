@@ -1,6 +1,6 @@
 africastalking==1.2.9
 asgiref==3.8.1
-certifi==2024.12.14
+certifi==2026.10.18
 chardet==4.0.0
 Django==5.2.20
 djangorestframework==3.18.3
