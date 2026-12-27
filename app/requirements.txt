@@ -8,7 +8,7 @@ django-filter==26.2
 django-cors-headers==4.6.0
 drf-spectacular==0.28.0
 psycopg[binary]==3.2.3
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 django-schema-viewer==0.5.3
 django-widget-tweaks==1.5.0
 idna==2.10
