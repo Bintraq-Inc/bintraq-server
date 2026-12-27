@@ -12,7 +12,7 @@ python-dotenv==1.0.1
 django-schema-viewer==0.5.3
 django-widget-tweaks==1.5.0
 idna==2.10
-pillow==11.2.1
+pillow==13.0.0
 pyserial==3.5
 pytz==2025.2
 reportlab==4.4.0
