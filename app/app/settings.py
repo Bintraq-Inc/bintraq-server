@@ -121,6 +121,8 @@ if DATABASE_URL.startswith(('postgres://', 'postgresql://')):
         'HOST': db_url.hostname or 'localhost',
         'PORT': db_url.port or 5432,
         'CONN_MAX_AGE': 60,
+        # Transaction-mode poolers (PgBouncer, Supavisor, Neon) cannot keep the cursors .iterator() opens.
+        'DISABLE_SERVER_SIDE_CURSORS': os.getenv('DATABASE_TRANSACTION_POOLER', 'False').lower() in ('1', 'true', 'yes'),
         'OPTIONS': {'sslmode': POSTGRES_SSLMODE} if POSTGRES_SSLMODE else {},
     }}
 elif DATABASE_URL:

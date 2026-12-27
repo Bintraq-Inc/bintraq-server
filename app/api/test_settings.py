@@ -22,6 +22,7 @@ def routed(path):
 print(json.dumps({
     'engine': settings.DATABASES['default']['ENGINE'],
     'options': settings.DATABASES['default']['OPTIONS'],
+    'no_cursors': settings.DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'],
     'secure': settings.SESSION_COOKIE_SECURE,
     'docs': Client().get('/api/v1/docs/', secure=True, headers={'host': 'api.example.com'}).status_code,
     'proxied': Client().get('/health/', headers={'host': 'api.example.com', 'x-forwarded-proto': 'https'}).status_code,
@@ -51,8 +52,13 @@ class ProductionSettingsTests(SimpleTestCase):
         data = json.loads(result.stdout.splitlines()[-1])
         self.assertEqual(data, {
             'engine': 'django.db.backends.postgresql', 'options': {'sslmode': 'verify-full'},
-            'secure': True, 'docs': 403, 'proxied': 200, 'plain': 301, 'viewer': False,
+            'no_cursors': False, 'secure': True, 'docs': 403, 'proxied': 200, 'plain': 301, 'viewer': False,
         })
+
+    def test_transaction_pooler_disables_server_side_cursors(self):
+        result = run(DATABASE_TRANSACTION_POOLER='True')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout.splitlines()[-1])['no_cursors'])
 
     def test_unsafe_configuration_is_refused(self):
         for name, value in (('DJANGO_SECRET_KEY', ''), ('DATABASE_URL', ''),
