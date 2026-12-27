@@ -51,6 +51,18 @@ With `DJANGO_DEBUG=False`, the app refuses to start if `DJANGO_SECRET_KEY` or `D
 
 A `?sslmode=` inside `DATABASE_URL` is ignored; use `POSTGRES_SSLMODE`. `require` encrypts the connection but does not verify the server's certificate.
 
+## Vercel
+
+Vercel detects Django from `manage.py`, runs `collectstatic`, and serves the result at `/static/`. No `vercel.json` is needed.
+
+- Set the project's **Root Directory** to `app`. `.python-version` pins the Python version.
+- Set the variables above before the first deployment, plus the HTTPS variables in [SECURITY.md](SECURITY.md).
+- Use the database provider's pooled connection string for `DATABASE_URL`, and set `DATABASE_TRANSACTION_POOLER=True` if the pooler runs in transaction mode.
+- Vercel does not run migrations. Run `migrate` and `setup_api_roles` from a trusted machine, using the direct (unpooled) connection string.
+- Give preview deployments their own database, never the production one.
+- Management commands cannot run on Vercel, so the scheduled jobs below need another scheduler.
+- Throttle counters are held in each instance's memory, so limits are approximate until a shared cache is configured.
+
 ## PostgreSQL
 
 ### Provision
